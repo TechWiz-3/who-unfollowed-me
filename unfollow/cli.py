@@ -34,7 +34,26 @@ emojis = config["appearance"]["emojis"]
 
 locale_lang = config["locale"]["locale"]
 
-parser = argparse.ArgumentParser(formatter_class=argparse.RawTextHelpFormatter)
+# Get config file path from unfollow module
+from unfollow.unfollow import HOME, UNFOLLOW_PATH
+
+# Build epilog with config file location and options
+config_epilog = f"""
+Config file location: {UNFOLLOW_PATH}/config.toml
+
+Available config options:
+  version           - Config version number
+  theme             - Styling theme (regular/panels/bubbles/simple)
+  emojis            - Emoji settings for different events
+  locale            - Language settings (english/portuguese/hindi/etc)
+
+For more information, visit: https://github.com/TechWiz-3/who-unfollowed-me
+"""
+
+parser = argparse.ArgumentParser(
+    formatter_class=argparse.RawTextHelpFormatter,
+    epilog=config_epilog
+)
 help_txt = "[optional]\n'regular':  regular theme (triggers if no other theme\
  arguement is provided)\n'panels':   displays\
  everything in panels\n'bubbles':  displays everything in\
