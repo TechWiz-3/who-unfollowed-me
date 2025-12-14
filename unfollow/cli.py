@@ -9,7 +9,7 @@ from rich.panel import Panel
 
 # local file imports
 from unfollow.beautify import beautify_unfollows
-from unfollow.unfollow import main as unfollow_main
+from unfollow.unfollow import main as unfollow_main, UNFOLLOW_PATH
 from unfollow.config import get_config, config_version_handle
 
 console = Console()
@@ -34,7 +34,27 @@ emojis = config["appearance"]["emojis"]
 
 locale_lang = config["locale"]["locale"]
 
-parser = argparse.ArgumentParser(formatter_class=argparse.RawTextHelpFormatter)
+# Build epilog with config file info
+config_epilog = f"""
+Configuration:
+  Config file location: {UNFOLLOW_PATH}/unfollow.toml
+
+  Available config options:
+    [appearance.styling]
+      theme         Set display theme: "regular", "panels", "bubbles", "simple"
+
+    [appearance.emojis]
+      init_emoji, fetch_success_emoji, no_unfollows_emoji,
+      follow_count_emoji, thankyou_emoji
+
+    [locale]
+      locale        Set language (e.g., "english", "german", "french", etc.)
+"""
+
+parser = argparse.ArgumentParser(
+    formatter_class=argparse.RawTextHelpFormatter,
+    epilog=config_epilog
+)
 help_txt = "[optional]\n'regular':  regular theme (triggers if no other theme\
  arguement is provided)\n'panels':   displays\
  everything in panels\n'bubbles':  displays everything in\
