@@ -9,8 +9,42 @@ from datetime import datetime, timedelta
 
 import requests
 from rich.status import Status
+from rich.console import Console
 
 from unfollow.input import get_input_username
+
+
+class RateLimitError(Exception):
+    """Raised when GitHub API rate limit is exceeded."""
+    pass
+
+
+def check_rate_limit(response):
+    """Check if API response indicates rate limit exceeded.
+
+    Args:
+        response: requests.Response object from GitHub API
+
+    Raises:
+        RateLimitError: If rate limit is exceeded
+    """
+    if response.status_code == 403:
+        try:
+            data = response.json()
+            if "rate limit" in data.get("message", "").lower():
+                console = Console()
+                console.print(
+                    "[red bold]GitHub API rate limit exceeded![/red bold]\n"
+                    "[yellow]The GitHub API has rate limits for unauthenticated requests.[/yellow]\n"
+                    "[green]Solution:[/green] Set up a personal access token:\n"
+                    "  1. Go to https://github.com/settings/tokens\n"
+                    "  2. Generate a new token (no special scopes needed)\n"
+                    "  3. Set the environment variable: export UNFOLLOW_TOKEN=your_token\n"
+                    "  4. Run the command again with --token flag\n"
+                )
+                raise RateLimitError(data.get("message", "API rate limit exceeded"))
+        except (ValueError, KeyError):
+            pass
 
 HOME = os.path.expanduser("~")
 UNFOLLOW_PATH = f"{HOME}/.unfollow"
@@ -84,6 +118,9 @@ def get_followers(username, write_file=False, overwrite=False):
             f"https://api.github.com/users/{username}/followers?page={page}&per_page=100",
             headers=HEADERS,
         )
+        # Check for rate limit before processing response
+        check_rate_limit(raw_data)
+
         if raw_data.json() == []:
             # empty data, breaking now
             break
@@ -99,6 +136,8 @@ def get_followers(username, write_file=False, overwrite=False):
 def get_follow_num(username):
     # get number of followers and return
     raw_data = requests.get(f"https://api.github.com/users/{username}", headers=HEADERS)
+    # Check for rate limit before processing response
+    check_rate_limit(raw_data)
     j_data = raw_data.json()
     try:
         follower_number = j_data["followers"]
@@ -111,10 +150,12 @@ def check_deleted(username):
     """checks if page doesn't exist
     returns true if deleted
     true otherwise"""
-    response_code = requests.get(
+    response = requests.get(
         f"https://api.github.com/users/{username}", headers=HEADERS
-    ).status_code
-    return response_code == 404
+    )
+    # Check for rate limit before processing response
+    check_rate_limit(response)
+    return response.status_code == 404
 
 
 def get_unfollows(username):
